@@ -60,6 +60,8 @@
 
 在仓库根目录安装依赖。npm 工作区会链接本地主题 `packages/pure`。Vercel 使用 Astro 默认构建设置，构建时生成静态页面、图片和 Pagefind 搜索索引。
 
+向 `main` 推送或提交合并请求时，GitHub Actions 会独立运行 `npm run check`。Vercel 同时运行 `npm run build`，不会等待类型检查。仅 `/_astro/` 下带内容哈希的构建文件使用一年浏览器缓存，请勿把固定文件名的资源放入该目录。
+
 克隆存储库：
 
 ```shell
@@ -74,6 +76,8 @@ cd Blog
 npm ci
 # Start the dev server
 npm run dev
+# Check types separately before building
+npm run check
 # Build the project
 npm run build
 # Preview (after the build)

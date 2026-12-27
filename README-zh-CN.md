@@ -56,28 +56,30 @@
 
 环境要求：
 
-- [Nodejs](https://nodejs.org/): 18.0.0+
+- [Node.js](https://nodejs.org/) 22.13+ 和 npm
+
+在仓库根目录安装依赖。npm 工作区会链接本地主题 `packages/pure`。Vercel 使用 Astro 默认构建设置，构建时生成静态页面、图片和 Pagefind 搜索索引。
 
 克隆存储库：
 
 ```shell
-git clone https://github.com/cworld1/astro-theme-pure.git
-cd astro-theme-pure
+git clone https://github.com/Cosmo-klara/Blog.git
+cd Blog
 ```
 
 有用的命令：
 
 ```shell
 # Install dependencies
-bun install
+npm ci
 # Start the dev server
-bun dev
+npm run dev
 # Build the project
-bun run build
+npm run build
 # Preview (after the build)
-bun preview
+npm run preview
 # Create a new post
-bun pure new
+npm run pure -- new
 ```
 
 ## 贡献

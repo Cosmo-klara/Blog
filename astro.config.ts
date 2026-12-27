@@ -20,12 +20,12 @@ import {
   transformerNotationHighlight,
   transformerRemoveNotationEscape
 } from './src/plugins/shiki-official/transformers.ts'
-import config from './src/site.config.ts'
+import config, { siteUrl } from './src/site.config.ts'
 
 // https://astro.build/config
 export default defineConfig({
   // [Basic]
-  site: 'https://cosmo.blog',
+  site: siteUrl,
   // Deploy to a sub path
   // https://astro-pure.js.org/docs/setup/deployment#platform-with-base-path
   // base: '/astro-pure/',
@@ -35,23 +35,19 @@ export default defineConfig({
   // https://docs.astro.build/en/guides/prefetch/
   prefetch: {
     // prefetchAll: true,
-    defaultStrategy: 'viewport'
+    defaultStrategy: 'hover'
   },
 
   // [Adapter]
   // https://docs.astro.build/en/guides/deploy/
-  adapter: vercel({ imageService: true }),
-  output: 'server',
-  // Local (standalone)
-  // adapter: node({ mode: 'standalone' }),
-  // output: 'server',
+  // Emit Vercel's static routes and optimize local assets once per build.
+  adapter: vercel({ imageService: false }),
+  output: 'static',
 
   // [Assets]
   image: {
     responsiveStyles: true,
-    service: { entrypoint: 'astro/assets/services/sharp' },
-    // domains: ['ghchart.rshah.org'],
-    remotePatterns: [{ protocol: 'https' }]
+    service: { entrypoint: './src/plugins/image-service.ts' }
   },
   // [Markdown]
   markdown: {

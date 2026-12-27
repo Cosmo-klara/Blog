@@ -4,6 +4,11 @@ export type { UserConfig as ConfigOutput, UserInputConfig as Config } from './us
 
 export type { IconsType } from '../libs/icons'
 
+export interface PostNavigation {
+  prev?: { id: string; title: string }
+  next?: { id: string; title: string }
+}
+
 export interface SiteMeta {
   title: string
   description?: string

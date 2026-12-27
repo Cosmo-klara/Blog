@@ -155,7 +155,6 @@ html.dark #pointer-star {
   html.dark #night-cursor-light {
     display: block;
   }
-  html:not(.dark) #night-cursor-light[data-visible],
   html.dark #night-cursor-light[data-visible] {
     opacity: 1;
   }

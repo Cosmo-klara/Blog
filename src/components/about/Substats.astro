@@ -17,39 +17,11 @@ type Props = {
 }
 
 const { stats } = Astro.props as Props
-
-async function fetchCount(item: SubstatsItem) {
-  if (!item.api) return
-  try {
-    const response = await fetch(`https://api.swo.moe/stats/${item.api}`, {
-      signal: AbortSignal.timeout(4000)
-    })
-    if (!response.ok) throw new Error(`Substats returned HTTP ${response.status}`)
-
-    const data: unknown = await response.json()
-    if (
-      typeof data !== 'object' ||
-      data === null ||
-      ('failed' in data && data.failed === true) ||
-      !('count' in data) ||
-      typeof data.count !== 'number' ||
-      !Number.isFinite(data.count)
-    ) {
-      throw new Error('Substats returned an invalid count')
-    }
-
-    item.count = data.count
-  } catch (error) {
-    console.error(`Error in Substats fetching: ${error}`)
-  }
-}
-
-await Promise.all(stats.map(fetchCount))
 ---
 
 <div class='grid grid-cols-1 gap-3 rounded-xl border p-2 sm:grid-cols-2 sm:p-3'>
   {
-    stats.map(({ link, platform, icon, color, count, text }) => (
+    stats.map(({ link, platform, icon, color, count, text, api }) => (
       <a
         class='group text-muted-foreground no-underline'
         href={link}
@@ -61,24 +33,62 @@ await Promise.all(stats.map(fetchCount))
           <div class='flex-1 text-foreground transition-colors group-hover:text-primary'>
             {platform}
           </div>
-          {count !== undefined ? (
-            <div class='flex items-center gap-1.5'>
-              <samp>{count}</samp>
-              <span class='text-sm font-normal'>{text}</span>
-            </div>
-          ) : (
-            'null'
-          )}
+          <div class='flex items-center gap-1.5'>
+            <samp data-substats={api}>{count ?? '—'}</samp>
+            <span class='text-sm font-normal'>{text}</span>
+          </div>
         </div>
       </a>
     ))
   }
 </div>
 <div class='mt-2 text-right text-sm'>
-  Display real-time; powered by <a
+  Stats via <a
     class='text-muted-foreground'
-    href='http://github.com/spencerwooo/substats'
+    href='https://github.com/spencerwooo/substats'
     target='_blank'
     rel='noopener noreferrer'>Substats</a
   >
 </div>
+
+<script>
+  const cacheLifetime = 15 * 60 * 1000
+
+  async function loadCount(element: HTMLElement) {
+    const api = element.dataset.substats
+    if (!api) return
+    const key = `substats:${api}`
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+      if (cached?.expires > Date.now() && Number.isFinite(cached.count)) {
+        element.textContent = String(cached.count)
+        return
+      }
+    } catch {
+      // Storage may be disabled.
+    }
+
+    try {
+      const response = await fetch(`https://api.swo.moe/stats/${api}`, {
+        signal: AbortSignal.timeout(4000),
+        referrerPolicy: 'no-referrer'
+      })
+      if (!response.ok) return
+      const { failed, count } = await response.json()
+      if (failed || !Number.isFinite(count)) return
+      element.textContent = String(count)
+      sessionStorage.setItem(key, JSON.stringify({ count, expires: Date.now() + cacheLifetime }))
+    } catch {
+      // The profile link and static fallback remain usable offline.
+    }
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !(target instanceof HTMLElement)) continue
+      observer.unobserve(target)
+      void loadCount(target)
+    }
+  }, { rootMargin: '200px' })
+  document.querySelectorAll('[data-substats]').forEach((element) => observer.observe(element))
+</script>

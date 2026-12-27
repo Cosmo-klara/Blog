@@ -9,13 +9,15 @@ const { articleDate, description, ogImage, title } = Astro.props
 
 const siteTitle = `${title} ${config.titleDelimiter} ${config.title}`
 const canonicalURL = new URL(Astro.url.pathname, Astro.site)
-const socialImageURL = new URL(ogImage ? ogImage : config.socialCard, Astro.url).href
+const socialImageURL = new URL(ogImage || config.socialCard, Astro.site).href
 ---
 
 <meta charset='utf-8' />
 <meta content='width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover' name='viewport' />
 <meta content='IE=edge' http-equiv='X-UA-Compatible' />
 <title>{siteTitle}</title>
+<link rel='preconnect' href='https://fontsapi.zeoseven.com' crossorigin />
+<link rel='stylesheet' href='https://fontsapi.zeoseven.com/161/main/result.css' />
 
 {/* Icons / Favicon */}
 <link rel='icon' type={config.favicon.type} href={config.favicon.href} />

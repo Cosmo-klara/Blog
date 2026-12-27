@@ -92,12 +92,33 @@ const {
       }
     </style>
     <script>
-      import { setupNightSpotlight, setupPointerStar } from '@/utils/spotlight'
-      import { setupNightSky } from '@/utils/night-sky'
+      import { setupPointerStar } from '@/utils/spotlight'
 
-      setupNightSpotlight()
-      setupPointerStar()
-      setupNightSky()
+      const setNightLight = setupPointerStar()
+      let setSkyVisible: ((active: boolean) => void) | undefined
+      let active = false
+      let loading = false
+      function syncEffects() {
+        const next = !document.hidden && document.documentElement.classList.contains('dark')
+        if (active === next) return
+        active = next
+        setNightLight?.(active)
+        if (setSkyVisible) {
+          setSkyVisible(active)
+        } else if (active && !loading) {
+          loading = true
+          void import('@/utils/night-sky').then(({ setupNightSky }) => {
+            if (!active) return
+            setSkyVisible = setupNightSky()
+            setSkyVisible?.(true)
+          }).finally(() => { loading = false })
+        }
+      }
+      new MutationObserver(syncEffects).observe(document.documentElement, {
+        attributeFilter: ['class']
+      })
+      document.addEventListener('visibilitychange', syncEffects)
+      syncEffects()
       if (document.querySelector('comment-component')) {
         void import('@/components/waline/comment-client')
       }

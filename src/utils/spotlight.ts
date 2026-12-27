@@ -10,10 +10,18 @@ export function setupSpotlights(root: ParentNode = document) {
     })
   })
 }
-export function setupNightSpotlight() {
-  const light = document.getElementById('night-cursor-light')
-  if (!light) return
 
+export function setupPointerStar() {
+  const star = document.getElementById('pointer-star')
+  const light = document.getElementById('night-cursor-light')
+  if (!star || !light) return
+
+  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)')
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+  let night = false
+  let visible = false
+  let moved = false
+  let burstTimer = 0
   let frame = 0
   let pointerX = 0
   let pointerY = 0
@@ -21,91 +29,88 @@ export function setupNightSpotlight() {
   let lightY = 0
   let lastFrameTime = 0
 
-  function hide() {
+  const hide = () => {
     cancelAnimationFrame(frame)
     frame = 0
+    visible = false
     lastFrameTime = 0
-    light?.removeAttribute('data-visible')
+    star.removeAttribute('data-visible')
+    light.removeAttribute('data-visible')
+    document.documentElement.classList.remove('has-pointer-star')
   }
 
-  const animate = (now: number) => {
+  const draw = (now: number) => {
     frame = 0
-    const elapsed = lastFrameTime ? now - lastFrameTime : 1000 / 60
-    lastFrameTime = now
-    const follow = 1 - Math.exp(-elapsed / 80)
-    lightX += (pointerX - lightX) * follow
-    lightY += (pointerY - lightY) * follow
-
-    const distance = Math.hypot(pointerX - lightX, pointerY - lightY)
-    if (distance < 0.35) {
-      lightX = pointerX
-      lightY = pointerY
-      lastFrameTime = 0
+    if (moved) {
+      star.style.translate = `${pointerX}px ${pointerY}px`
+      moved = false
     }
-    light.style.translate = `${lightX}px ${lightY}px`
-    if (distance >= 0.35) frame = requestAnimationFrame(animate)
-  }
+    if (!night || !motion.matches) return
 
-  const follow = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') return hide()
-    pointerX = event.clientX
-    pointerY = event.clientY
     if (!light.hasAttribute('data-visible')) {
       lightX = pointerX
       lightY = pointerY
-      light.style.translate = `${lightX}px ${lightY}px`
       light.setAttribute('data-visible', '')
-      return
+    } else {
+      const elapsed = lastFrameTime ? now - lastFrameTime : 1000 / 60
+      const follow = 1 - Math.exp(-elapsed / 80)
+      lightX += (pointerX - lightX) * follow
+      lightY += (pointerY - lightY) * follow
+      if (Math.hypot(pointerX - lightX, pointerY - lightY) >= 0.35) {
+        lastFrameTime = now
+        frame = requestAnimationFrame(draw)
+      } else {
+        lightX = pointerX
+        lightY = pointerY
+        lastFrameTime = 0
+      }
     }
-    if (!frame) frame = requestAnimationFrame(animate)
+    light.style.translate = `${lightX}px ${lightY}px`
   }
 
-  document.addEventListener('pointermove', follow, { passive: true })
-  document.addEventListener('pointerdown', follow, { passive: true })
-  document.documentElement.addEventListener('pointerleave', hide)
-  window.addEventListener('blur', hide)
-  window.addEventListener('pagehide', hide)
-}
-
-export function setupPointerStar() {
-  const star = document.getElementById('pointer-star')
-  if (!star) return
-
-  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)')
-  if (!finePointer.matches) return
-
-  document.documentElement.classList.add('has-pointer-star')
-  let burstTimer = 0
-  let frame = 0
-  let pointerX = 0
-  let pointerY = 0
-
   const move = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') {
-      star.removeAttribute('data-visible')
+    if (event.pointerType !== 'mouse' || !finePointer.matches) {
+      if (visible) hide()
       return
     }
     pointerX = event.clientX
     pointerY = event.clientY
-    star.setAttribute('data-visible', '')
-    if (frame) return
-    frame = requestAnimationFrame(() => {
-      star.style.translate = `${pointerX}px ${pointerY}px`
-      frame = 0
-    })
+    moved = true
+    if (!visible) {
+      visible = true
+      star.setAttribute('data-visible', '')
+      document.documentElement.classList.add('has-pointer-star')
+    }
+    if (!frame) frame = requestAnimationFrame(draw)
   }
 
   const burst = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') return
     move(event)
+    if (!visible) return
     star.removeAttribute('data-burst')
     requestAnimationFrame(() => star.setAttribute('data-burst', ''))
     window.clearTimeout(burstTimer)
     burstTimer = window.setTimeout(() => star.removeAttribute('data-burst'), 540)
   }
 
+  const syncLight = () => {
+    if (night && motion.matches && visible) {
+      if (!frame) frame = requestAnimationFrame(draw)
+    } else {
+      light.removeAttribute('data-visible')
+      lastFrameTime = 0
+    }
+  }
+
+  finePointer.addEventListener('change', hide)
+  motion.addEventListener('change', syncLight)
   document.addEventListener('pointermove', move, { passive: true })
   document.addEventListener('pointerdown', burst, { passive: true })
-  document.documentElement.addEventListener('pointerleave', () => star.removeAttribute('data-visible'))
-  window.addEventListener('blur', () => star.removeAttribute('data-visible'))
+  document.documentElement.addEventListener('pointerleave', hide)
+  window.addEventListener('blur', hide)
+  window.addEventListener('pagehide', hide)
+  return (active: boolean) => {
+    night = active
+    syncLight()
+  }
 }

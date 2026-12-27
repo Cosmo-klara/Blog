@@ -1,8 +1,12 @@
 export type ThemePreference = 'dark' | 'light'
 
 export function getTheme(): ThemePreference | null {
-  const theme = localStorage.getItem('theme')
-  return theme === 'dark' || theme === 'light' ? theme : null
+  try {
+    const theme = localStorage.getItem('theme')
+    return theme === 'dark' || theme === 'light' ? theme : null
+  } catch {
+    return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  }
 }
 
 export function getSystemTheme(): ThemePreference {
@@ -18,23 +22,18 @@ export function setTheme(
   save = false,
   transitionOrigin?: HTMLElement
 ): ThemePreference {
-  let selectedTheme = theme
-  if (selectedTheme) {
-    if (save) localStorage.setItem('theme', selectedTheme)
-  } else if (save) {
-    const currentTheme = getTheme() ?? getSystemTheme()
-    selectedTheme = currentTheme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem('theme', selectedTheme)
-  } else {
-    selectedTheme = getTheme() ?? getSystemTheme()
+  const current = getTheme() ?? getSystemTheme()
+  const targetTheme = theme ?? (save ? (current === 'dark' ? 'light' : 'dark') : current)
+  if (save) {
+    try {
+      localStorage.setItem('theme', targetTheme)
+    } catch {
+      // The theme can still be switched for the current page.
+    }
   }
 
-  const targetTheme = selectedTheme ?? getSystemTheme()
   const applyTheme = () => {
     document.documentElement.classList.toggle('dark', targetTheme === 'dark')
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', targetTheme === 'dark' ? '#16171D' : '#FCFCFD')
   }
 
   const transitionDocument = document as ViewTransitionDocument

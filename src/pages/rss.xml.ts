@@ -1,3 +1,4 @@
+import { posix, relative } from 'node:path'
 import type { AstroGlobal, ImageMetadata } from 'astro'
 import { getImage } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
@@ -20,26 +21,22 @@ const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
 )
 
 const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
-  // Replace image links with the correct path
+  // Slugs are lowercase, while source directories and Vite glob keys are case-sensitive.
+  const source = relative(process.cwd(), post.filePath!).replaceAll('\\', '/')
+  const directory = posix.dirname('/' + source)
   function remarkReplaceImageLink() {
-    /**
-     * @param {Root} tree
-     */
     return async (tree: Root) => {
       const promises: Promise<void>[] = []
       visit(tree, 'image', (node) => {
-        if (node.url.startsWith('/images')) {
-          node.url = `${site}${node.url.replace('/', '')}`
-        } else {
-          const imagePathPrefix = `/src/content/blog/${post.id}/${node.url.replace('./', '')}`
-          const promise = imagesGlob[imagePathPrefix]?.().then(async (res) => {
-            const imagePath = res?.default
-            if (imagePath) {
-              node.url = `${site}${(await getImage({ src: imagePath })).src.replace('/', '')}`
-            }
-          })
-          if (promise) promises.push(promise)
+        if (node.url.startsWith('/')) {
+          node.url = new URL(node.url, site).href
+          return
         }
+        const load = imagesGlob[posix.join(directory, node.url)]
+        if (!load) return
+        promises.push(load().then(async ({ default: src }) => {
+          node.url = new URL((await getImage({ src })).src, site).href
+        }))
       })
       await Promise.all(promises)
     }
@@ -68,13 +65,14 @@ const GET = async (context: AstroGlobal) => {
     // Contents
     title: config.title,
     description: config.description,
-    site: import.meta.env.SITE,
+    site: siteUrl,
     items: await Promise.all(
       allPostsByDate.map(async (post) => ({
         pubDate: post.data.publishDate,
         link: `/blog/${post.id}`,
-        customData: `<h:img src="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />
-          <enclosure url="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />`,
+        customData: post.data.heroImage
+          ? `<h:img src="${new URL(post.data.heroImage.src.src, siteUrl).href.replaceAll('&', '&amp;')}" />`
+          : undefined,
         content: await renderContent(post, siteUrl),
         ...post.data
       }))

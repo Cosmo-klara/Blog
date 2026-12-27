@@ -2,24 +2,25 @@
 import { type CollectionEntry, render } from 'astro:content'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import type { PostNavigation } from 'astro-pure/types'
 import PostLayout from '@/layouts/BlogPost.astro'
 
 export const prerender = true
 
 export async function getStaticPaths() {
   const posts = sortMDByDate(await getBlogCollection())
-  return posts.map((post) => ({
+  const links = posts.map(({ id, data }) => ({ id, title: data.title }))
+  return posts.map((post, index) => ({
     params: { id: post.id },
-    props: { post, posts }
+    props: { post, prev: links[index - 1], next: links[index + 1] }
   }))
 }
 
-type Props = {
+type Props = PostNavigation & {
   post: CollectionEntry<'blog'>
-  posts: CollectionEntry<'blog'>[]
 }
 
-const { post, posts } = Astro.props
+const { post, prev, next } = Astro.props
 
 const blockedPostIds = new Set(['2_week20'])
 const isBlocked = blockedPostIds.has(post.id)
@@ -27,7 +28,7 @@ const isBlocked = blockedPostIds.has(post.id)
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 
-<PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
+<PostLayout {post} {prev} {next} {headings} {remarkPluginFrontmatter}>
   {
     isBlocked ? (
       <div class='px-4 py-10 text-center sm:px-6 lg:px-8'>

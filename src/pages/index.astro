@@ -37,6 +37,9 @@ if (!images[imagePath])
     <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
       <Image
         src={images[imagePath]()}
+        width={112}
+        densities={[1, 2]}
+        format='webp'
         alt={config.logo.alt || 'Profile'}
         class='h-28 w-auto rounded-full border p-1'
         loading='eager'
@@ -76,11 +79,7 @@ if (!images[imagePath])
         allPostsByDate.length > 0 && (
           <Section title='Posts'>
             <ul class='flex flex-col gap-y-1.5 sm:gap-y-2'>
-              {allPostsByDate.map((p) => (
-                <li class='flex flex-col gap-x-2 sm:flex-row'>
-                  <PostPreview post={p} />
-                </li>
-              ))}
+              {allPostsByDate.map((post) => <PostPreview {post} />)}
             </ul>
             <Button title='More posts' class='w-fit self-end' href='/blog' variant='ahead' />
           </Section>

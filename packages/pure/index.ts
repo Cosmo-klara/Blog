@@ -1,5 +1,4 @@
-import { spawn } from 'node:child_process'
-import { dirname, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // Astro
 import type { AstroIntegration, RehypePlugins, RemarkPlugins } from 'astro'
@@ -8,6 +7,7 @@ import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import { AstroError } from 'astro/errors'
 import UnoCSS from '@unocss/astro'
+import * as pagefind from 'pagefind'
 
 import rehypeExternalLinks from './plugins/rehype-external-links'
 import rehypeImageCaption from './plugins/rehype-image-caption'
@@ -98,18 +98,22 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
         })
       },
 
-      'astro:build:done': ({ dir }) => {
+      'astro:build:done': async ({ dir, logger }) => {
         if (!opts.integ.pagefind) return
-        const targetDir = fileURLToPath(dir)
-        const cwd = dirname(fileURLToPath(import.meta.url))
-        const relativeDir = relative(cwd, targetDir)
-        return new Promise<void>((resolve) => {
-          spawn('npx', ['-y', 'pagefind', '--site', relativeDir], {
-            stdio: 'inherit',
-            shell: true,
-            cwd
-          }).on('close', () => resolve())
-        })
+        const path = fileURLToPath(dir)
+        try {
+          const { index, errors } = await pagefind.createIndex()
+          if (!index || errors.length) throw new Error(errors.join('\n') || 'Pagefind failed to start')
+          const added = await index.addDirectory({ path, glob: '**/index.html' })
+          if (added.errors.length || !added.page_count) {
+            throw new Error(added.errors.join('\n') || 'Pagefind found no pages')
+          }
+          const written = await index.writeFiles({ outputPath: join(path, 'pagefind') })
+          if (written.errors.length) throw new Error(written.errors.join('\n'))
+          logger.info(`Pagefind indexed ${added.page_count} pages`)
+        } finally {
+          await pagefind.close()
+        }
       }
     }
   }

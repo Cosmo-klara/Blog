@@ -35,17 +35,14 @@ const linksConf = config.integ.links
   <p>本站信息（点击复制）The site information (click to copy)：</p>
   <blockquote class='not-prose grid grid-cols-[auto_1fr] gap-x-2 break-words border-s-4 ps-4'>
     {
-      linksConf.applyTip.map(({ name, val }) => {
-        const script = `navigator.clipboard.writeText('${val}');document.dispatchEvent(new CustomEvent('toast',{detail:{message:'Copied "${val}" to clipboard!'}}))`
-        return (
-          <>
-            <span class='text-end'>{name}:</span>
-            <samp class='cursor-pointer' onclick={script}>
-              {val}
-            </samp>
-          </>
-        )
-      })
+      linksConf.applyTip.map(({ name, val }) => (
+        <>
+          <span class='text-end'>{name}:</span>
+          <button type='button' class='w-fit text-start' data-copy-value={val}>
+            <samp>{val}</samp>
+          </button>
+        </>
+      ))
     }
   </blockquote>
 
@@ -60,3 +57,20 @@ const linksConf = config.integ.links
     <li>内容不违反国家法律 Content does not violate laws</li>
   </ul>
 </PageLayout>
+
+<script>
+  import { showToast } from 'astro-pure/utils'
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-value]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.copyValue
+      if (!value) return
+      try {
+        await navigator.clipboard.writeText(value)
+        showToast({ message: `Copied "${value}" to clipboard!` })
+      } catch {
+        showToast({ message: '复制失败，请手动复制。' })
+      }
+    })
+  })
+</script>

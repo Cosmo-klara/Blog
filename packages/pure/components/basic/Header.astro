@@ -64,19 +64,6 @@ import { Icon } from '../user'
 </header-component>
 
 
-{/* Use inline to load icon quicker firstly */}
-<script is:inline>
-  const toggleDarkModeElement = document.getElementById('toggleDarkMode')
-  if (toggleDarkModeElement) {
-    const savedTheme = localStorage.getItem('theme')
-    toggleDarkModeElement.dataset.theme =
-      savedTheme === 'dark' || savedTheme === 'light'
-        ? savedTheme
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
-  }
-</script>
 <script>
   import { setTheme, showToast } from '../../utils'
 
@@ -86,16 +73,17 @@ import { Icon } from '../user'
       let preScrollY = window.scrollY
       this.classList.toggle('not-top', preScrollY > 20)
       window.addEventListener('scroll', () => {
-        this.classList.toggle('not-top', window.scrollY > 20)
-        this.dataset.show = (window.scrollY < 350 || window.scrollY < preScrollY).toString()
-        preScrollY = window.scrollY
+        const y = window.scrollY
+        this.classList.toggle('not-top', y > 20)
+        const show = String(y < 350 || y < preScrollY)
+        if (this.dataset.show !== show) this.dataset.show = show
+        preScrollY = y
       })
 
       // Dark Mode
       const darkModeBtn = this.querySelector('#toggleDarkMode') as HTMLElement
       darkModeBtn.addEventListener('click', () => {
         const newTheme = setTheme(undefined, true, darkModeBtn)
-        darkModeBtn.dataset.theme = newTheme
         showToast({ message: `Set theme to ${newTheme}` })
       })
 
@@ -190,17 +178,11 @@ import { Icon } from '../user'
 
 
   /* dark light mode toggle */
+  :global(html.dark) #toggleDarkMode .dark,
+  :global(html:not(.dark)) #toggleDarkMode .light {
+    display: block;
+  }
   #toggleDarkMode {
-    &[data-theme='dark'] {
-      & .dark {
-        display: block;
-      }
-    }
-    &[data-theme='light'] {
-      .light {
-        display: block;
-      }
-    }
     &[data-theme-motion='dark'] .dark,
     &[data-theme-motion='light'] .light {
       animation: theme-icon-scan 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;

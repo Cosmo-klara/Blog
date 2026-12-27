@@ -1,5 +1,7 @@
 import type { CardListData, Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/types'
 
+export const siteUrl = 'https://mutsumi.space/'
+
 export const theme: ThemeUserConfig = {
   // === Basic configuration ===
   title: 'Cosmo\'s Blog',
@@ -114,8 +116,8 @@ export const integ: IntegrationUserConfig = {
     applyTip: [
       { name: 'Name', val: theme.title },
       { name: 'Desc', val: theme.description || 'Null' },
-      { name: 'Link', val: 'https://cosmo.blog/' },
-      { name: 'Avatar', val: 'https://cosmo.blog/favicon/avatar.png' }
+      { name: 'Link', val: siteUrl },
+      { name: 'Avatar', val: new URL('favicon/avatar.png', siteUrl).href }
     ],
     // Cache avatars in `public/avatars/` to improve user experience.
     cacheAvatar: false

@@ -3,7 +3,7 @@ import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import siteConfig from '../../src/site.config'
+import siteConfig from '../../src/site.config.ts'
 
 type Friend = {
   name: string
